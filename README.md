@@ -11,9 +11,18 @@ interpolation, particularly during continuous outages?
 
 ## Status
 
-Data preparation and classical validation baselines are implemented. Eight checks
-pass. See results/data_audit.json, coverage.csv, and validation_baselines.csv.
-Neural models and final test evaluation are the next stage.
+Complete real-data experiment: audited Jena preprocessing, six missingness
+conditions, climatology/linear/GP baselines, multivariate Transformer,
+temperature-only ablation, and SAITS. Each neural model was trained with three
+seeds. Ten correctness checks pass; final artifacts were checked for shared mask
+counts, finite metrics, and unchanged frozen protocol hashes.
+
+**[Read the measured results, tables, and reconstruction figures](results/README.md).**
+On 2016 test data, linear interpolation has the lowest mean MAE at 10% random
+missingness (0.271°C). At 24-hour outages, MAE is 2.837°C for linear interpolation,
+1.834°C for GP, 1.018°C for the multivariate Transformer, and 0.899°C for SAITS.
+Auxiliary variables improve the Transformer's mean MAE in all six conditions.
+These findings apply to this station and artificial-gap protocol.
 
 ## Scope
 
@@ -50,16 +59,16 @@ report this convention.
 
 ## Repository layout
 
-- `configs/experiment.json`: proposed experiment settings (not a training runner).
-- `src/weather_imputation/`: masking and evaluation utilities.
+- `configs/experiment.json`: pre-test configuration snapshot; its status text records the pre-test stage. Final completion is recorded in results/.
+- `src/weather_imputation/`: data, baselines, neural training, masking, and evaluation utilities.
 - `tests/`: checks of scientific invariants.
 - `docs/roadmap.md`: staged implementation and acceptance criteria.
 - `data/`: local data location; datasets are excluded from Git.
-- `results/`: future small tables and figures; no results yet.
+- `results/`: measured tables, training histories, protocol hashes, and figures.
 
 ## Run the current checks
 
-Python 3.9 or newer; the current utilities use only the standard library.
+Python 3.10 was used; install requirements-lock.txt in a virtual environment first.
 
 ```bash
 git clone https://github.com/lmt0412/enm5310-weather-data-imputation.git
@@ -67,7 +76,7 @@ cd enm5310-weather-data-imputation
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-Training commands and dependencies will be added when that pipeline is implemented.
+The commands below reproduce the full experiment. Raw data and checkpoints are excluded from Git.
 
 ## References
 

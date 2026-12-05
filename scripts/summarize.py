@@ -78,6 +78,13 @@ for path in sorted((ROOT/'results').glob('training_*.json')):
                      'parameters':run['parameters'],'epochs':len(run['history']),
                      'best_epoch':best['epoch'],'training_seconds':run['seconds']})
 pd.DataFrame(training).to_csv(ROOT/'results/training_summary.csv',index=False)
+winners=test.loc[test.groupby('condition').mae_mean.idxmin(),['condition','method']]
+lines+=['','## Main findings','',
+        'Lowest mean MAE by condition: '+ '; '.join(f'{r.condition}: {r.method}' for _,r in winners.iterrows())+'.',
+        '', 'The multivariate Transformer has lower mean MAE than its temperature-only ablation in all six test conditions. '
+        'This supports auxiliary-sensor value under this specific protocol, not a universal guarantee. '
+        'At 10% random missingness, interpolation remains the strongest method; its advantage does not extend to long outages. '
+        'Neural methods do not recover every extreme correctly, as the fixed reconstruction examples show.']
 lines+=['','## Training budget','',
         '| Method | Seed | Backend | Parameters | Epochs | Best epoch | Seconds |',
         '|---|---:|---|---:|---:|---:|---:|']

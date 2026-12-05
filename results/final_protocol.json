@@ -1,0 +1,27 @@
+{
+  "note": "Settings frozen before any test scores; no tuning on test.",
+  "platform": "macOS-15.6.1-arm64-arm-64bit",
+  "python": "3.10.0",
+  "sha256": {
+    "checkpoints/multivariate_0.pt": "b5122ab4343abe8015470cef12a33ae3637431382200e2c027ceb6c1de2c1236",
+    "checkpoints/multivariate_1.pt": "1a6b1bffd1df93378dc9aa110bfeb2cd716ce1bc374274e87e204a59296e21b4",
+    "checkpoints/multivariate_2.pt": "9c166f73f7344086a721b22dfe374d6c308e5cb10923116e2b0a945c50cc9363",
+    "checkpoints/saits_0.pt": "e8d337bb6a97a858470524bc71f6050b3178dae957faa4fdd22b8ff46a21a21c",
+    "checkpoints/saits_1.pt": "c96963c55eb47891952058723dba6a6f391c0c89746049cbb1b860482df4d528",
+    "checkpoints/saits_2.pt": "d55636d95be946ff80b29921a2e8b654c20d4d1bcf638d8759fc20571343e1ee",
+    "checkpoints/temperature_only_0.pt": "221220a9445c23b79b63205087f6f69e4de53dccd333f9895ba4e464c1a725f3",
+    "checkpoints/temperature_only_1.pt": "290c7d8311bda6b9aa6d640a758c56450664c2028e2f24a36c84d0e1285795c2",
+    "checkpoints/temperature_only_2.pt": "04116febda9c7ef33b7b03cd1c903395be820e6a29879a4df82cb5c6e7bfe61c",
+    "src/weather_imputation/metrics.py": "ae2b37515f26c69e6f0459457831a7b76f46984e8ec8f048aa17be841eac344c",
+    "src/weather_imputation/neural.py": "3a82f63639c82c2556be0005a6550f7fae50028fc800c5bee8f5a1e158a0c204",
+    "src/weather_imputation/__init__.py": "b16dd9ce02bc2681146299bc7d869958b5e12aef99ab0de3ea189bc8ba6372ad",
+    "src/weather_imputation/masking.py": "be8fb85ee36433877a4d7140b0d3830d18c9bc77b53e99bae26bc095a7e50c54",
+    "src/weather_imputation/experiment.py": "d5da25642aa3f3c5ccc912ba2d04d024a260f953b753dfd9c6b06331906bbda7",
+    "src/weather_imputation/data.py": "13600c90c01955eff1763a3a079ccde2bcbfb30408922cd280b71f51087dd4f1",
+    "configs/experiment.json": "b2d28213bd8491ec7ff16c858d97ed498d81a021c4107d8594d77b9031fdf396",
+    "data/processed/test.npz": "6c7ad3b203b6f0fcf6992a8113a207b49c33d7e7be29a818e9db6365a19812e1",
+    "data/processed/scaler.npz": "0868bb702e1659bd059e786e207c81ca3a7923fbce9c1c9e974ba03cee73e1ab",
+    "data/processed/test_masks.npz": "f6fb0f29e0fe3ab2be749beb8c40e348f3eca18b05c22910b6fb9aecb8572739",
+    "results/data_manifest.json": "aaf07907e52a254540b9c097249c2240ed00ceb066cc1a522b9d0d7cbc961c91"
+  }
+}

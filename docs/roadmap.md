@@ -34,7 +34,14 @@ Reproducible data-to-results commands, no split or target leakage, observed valu
 preserved, fair shared masks, real measured results, and a clear explanation of
 when auxiliary sensors help (including negative results).
 
-## Current milestone
+## Completion record
 
-Repository initialization only. Utilities are tested on synthetic inputs.
-No dataset has been processed and no model has been trained.
+All six stages completed on real Jena observations. Nine neural training runs,
+18 classical results per split, and 54 neural results per split are recorded.
+The 2016 test year was scored once after checkpoint/configuration freezing.
+Ten correctness checks passed. Frozen file hashes, finite metrics, shared mask
+counts, and result-row counts were verified after evaluation.
+
+See results/README.md for measured conclusions, comparison tables, figures,
+training budgets, and limitations. No synthetic-data scores are presented as
+experimental performance. No large hyperparameter sweep or extra stations were added.
