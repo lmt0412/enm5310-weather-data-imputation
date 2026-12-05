@@ -1,0 +1,29 @@
+{
+  "baselines": {
+    "rows": 18,
+    "max_absolute_metric_difference_celsius": 2.291500322826323e-13
+  },
+  "neural": {
+    "rows": 54,
+    "max_absolute_metric_difference_celsius": 0.0,
+    "prediction_arrays_bitwise_equal": 54
+  },
+  "real_cpu_retraining": {
+    "model": "multivariate",
+    "seed": 0,
+    "epochs": 40,
+    "training_history_exactly_equal": true,
+    "best_checkpoint_tensors_exactly_equal": true,
+    "scope": "One CPU run, not all nine retrained runs. Existing nine checkpoints separately verified by real validation inference."
+  },
+  "validation_gp_diagnostics": {
+    "fits": 306,
+    "windows_with_optimizer_warnings": 0,
+    "windows_with_bound_warnings": 26,
+    "note": "New validation recomputation; original published GP warnings were not recorded."
+  },
+  "published_artifacts_unchanged": 62,
+  "isolated_report_rendered_from_existing_test_artifacts": true,
+  "test_year_reevaluated": false,
+  "unit_tests": 24
+}

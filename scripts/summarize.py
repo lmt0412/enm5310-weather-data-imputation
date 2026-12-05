@@ -7,10 +7,13 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from weather_imputation.paths import PREDICTIONS, RESULTS
-from weather_imputation.config import CONDITIONS
+from weather_imputation.paths import PREDICTIONS, RESULTS, guard_published
+from weather_imputation.config import CONDITIONS, SEEDS, TEST_YEAR
 from weather_imputation.experiment import load, masks, interpolation
 from weather_imputation.report import main_findings
+
+guard_published('overwrite summary tables and figures')
+RESULTS.mkdir(parents=True, exist_ok=True)
 
 frames = []
 for split in ['validation', 'test']:
@@ -42,7 +45,7 @@ for method, group in test.groupby('method'):
 ax.set(
     ylabel='Hidden-temperature MAE (°C)',
     xlabel='Missingness condition',
-    title='2016 held-out test year; mean ± SD over training seeds',
+    title=f'{TEST_YEAR} held-out test year; mean ± SD over training seeds',
 )
 ax.legend(ncol=2)
 fig.tight_layout()
@@ -51,16 +54,19 @@ plt.close(fig)
 x, dates = load('test')
 bank = masks('test', len(x))
 with np.load(PREDICTIONS / 'test_predictions.npz') as predictions:
-    fig, axes = plt.subplots(3, 1, figsize=(11, 9), sharex=True)
-    # Fixed first complete test window and seed zero, selected before inspecting curves.
-    for ax, name in zip(axes, ['block6', 'block12', 'block24']):
+    examples = [name for name, _, block in CONDITIONS if block is not None][:3] or names[:3]
+    example_seed = SEEDS[0]
+    fig, axes = plt.subplots(len(examples), 1, figsize=(11, 3 * len(examples)), sharex=True, squeeze=False)
+    axes = axes[:, 0]
+    # Fixed first complete test window and first configured seed; no curve-based selection.
+    for ax, name in zip(axes, examples):
         h = bank[name][0]
         t = pd.DatetimeIndex(dates[0])
         truth = x[0, :, 0]
         ax.plot(t, truth, color='black', lw=1, label='truth')
         ax.scatter(t[~h], truth[~h], s=5, color='gray', label='visible')
         for method in ['multivariate', 'temperature_only', 'saits']:
-            pred = predictions[f'{method}_0_{name}'][0]
+            pred = predictions[f'{method}_{example_seed}_{name}'][0]
             ax.plot(t, np.where(h, pred, np.nan), label=method)
         ax.plot(t, np.where(h, interpolation(truth, h), np.nan), label='linear', ls='--')
         ax.set(ylabel='Temperature (°C)', title=name)
@@ -73,8 +79,8 @@ lines = [
     '# Experimental results',
     '',
     'Real Jena observations, with artificial temperature gaps. This is offline reconstruction.',
-    'The 2016 test year was evaluated after freezing configurations and checkpoints.',
-    'Neural values are mean ± sample standard deviation over three training seeds, using the same fixed masks.',
+    f'The {TEST_YEAR} test year was evaluated after freezing configurations and checkpoints.',
+    f'Neural values are mean ± sample standard deviation over {len(SEEDS)} training seeds, using the same fixed masks.',
     'Classical baselines are deterministic and have no training-seed SD.',
     '',
     '| Condition | Method | MAE (°C) | RMSE (°C) |',

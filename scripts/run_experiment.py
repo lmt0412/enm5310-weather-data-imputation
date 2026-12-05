@@ -8,8 +8,7 @@ import argparse
 import json
 import os
 import platform
-import subprocess
-import sys
+import runpy
 
 p = argparse.ArgumentParser()
 p.add_argument('stage', choices=['data', 'validation', 'final'])
@@ -30,6 +29,7 @@ from weather_imputation.experiment import baseline_run, load, masks  # noqa: E40
 from weather_imputation.neural import KINDS, evaluate, train  # noqa: E402
 
 if paths.ISOLATED or not paths.PUBLISHED_PROTOCOL.exists():
+    paths.guard_published('write run configuration')
     paths.RESULTS.mkdir(parents=True, exist_ok=True)
     (paths.RESULTS / f'config_used_{a.stage}.json').write_text(json.dumps(snapshot(), indent=2))
 
@@ -92,4 +92,5 @@ else:
     paths.FINAL_IN_PROGRESS = True
     baseline_run('test', True)
     evaluate('test')
-    subprocess.run([sys.executable, 'scripts/summarize.py'], check=True, env=os.environ.copy())
+    # Keep the final-stage authorization in this process for report generation.
+    runpy.run_path(str(paths.ROOT / 'scripts/summarize.py'), run_name='__main__')

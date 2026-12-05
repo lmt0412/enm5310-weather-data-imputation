@@ -14,7 +14,7 @@ interpolation, particularly during continuous outages?
 Complete real-data experiment: audited Jena preprocessing, six missingness
 conditions, climatology/linear/GP baselines, multivariate Transformer,
 temperature-only ablation, and SAITS. Each neural model was trained with three
-seeds. Eighteen correctness checks pass; final artifacts were checked for shared mask
+seeds. Twenty-four correctness checks pass; final artifacts were checked for shared mask
 counts, finite metrics, and unchanged frozen protocol hashes.
 
 **[Read the measured results, tables, and reconstruction figures](results/README.md).**
@@ -218,10 +218,29 @@ is left unchanged and they are recorded here instead.
   change to evaluation logic), so their SHA256 values differ from those recorded
   in `results/final_protocol.json`. Configuration wiring adds model/SAITS sizes
   to `configs/experiment.json` with the values the published run used; with
-  this file, the code reproduces the earlier implementation's metrics, training
-  histories, predictions and masks exactly (checked on identical inputs).
+  this file, synthetic-input comparisons reproduce the earlier implementation's
+  metrics, training histories, predictions and masks exactly. Real-data checks
+  are recorded separately in docs/config-isolation-validation.json; they do not
+  imply a complete nine-run retraining or guarantee bitwise identity on every backend.
   Commit `618635e` preserves the published
   implementation. Its copies of `__init__.py`, `masking.py`, and `metrics.py`
   omit one trailing newline present in the original local files whose SHA256
   values were recorded; that whitespace difference does not change computation.
   The historical hash record has been retained unchanged.
+
+## Post-patch write protection
+
+The review follow-up also protects the coverage command, summary script, and
+smoke-training metadata. Set WEATHER_IMPUTATION_RESULTS=runs/reproduction for
+these commands too. Smoke checkpoints stay inside that selected output directory.
+The final runner generates its report in the same process so its one-time write
+authorization does not bypass the published-run protection in a subprocess.
+
+The existing local processed data can be reused for a validation-only check;
+preparing data again is intentionally refused when those files match the
+published protocol. A full data-to-results reproduction should start from a
+fresh clone. Real-data compatibility checks are recorded in
+docs/config-isolation-validation.json.
+
+Completed reproduction directories are also frozen: select a new output directory
+for another run, including before writing a new configuration snapshot.

@@ -97,8 +97,7 @@ def predict(model, z, c, h):
 
 
 def train(kind, seed, epochs=None, device='cpu', smoke=False):
-    if not smoke:
-        guard_published('retrain over the published checkpoints')
+    guard_published('write training artifacts')
     epochs = TRAINING['max_epochs'] if epochs is None else epochs
     batch, patience = TRAINING['batch_size'], TRAINING['patience']
     random.seed(seed)
@@ -115,7 +114,7 @@ def train(kind, seed, epochs=None, device='cpu', smoke=False):
         model.parameters(), lr=TRAINING['lr'], weight_decay=TRAINING['weight_decay']
     )
     best, stale, history = float('inf'), 0, []
-    out = ROOT / 'runs/smoke' if smoke else CHECKPOINTS
+    out = RESULTS / 'smoke/checkpoints' if smoke else CHECKPOINTS
     out.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     for epoch in range(epochs):

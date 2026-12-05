@@ -136,6 +136,7 @@ def coverage():
     Re-running prepare() would rewrite train/validation/test .npz files and change
     their SHA256 (zip metadata), breaking comparison with results/final_protocol.json.
     """
+    guard_published('overwrite the coverage table')
     out = PROCESSED
     hourly = pd.read_csv(out / 'hourly.csv', index_col=0, parse_dates=True)
     dates = {}
@@ -143,6 +144,7 @@ def coverage():
         with np.load(out / f'{split}.npz') as data:
             dates[split] = data['dates']
     table = coverage_table(split_frames(hourly), dates)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     table.to_csv(RESULTS / 'coverage.csv', index=False)
     print(table.to_string(index=False))
 

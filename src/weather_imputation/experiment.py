@@ -8,7 +8,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, ExpSineSquared, RBF, WhiteKernel
 
-from .config import CONDITIONS, MASK_SEED, TRAIN_YEARS, WINDOW
+from .config import CONDITIONS, MASK_SEED, TRAIN_YEARS, VALIDATION_YEAR, TEST_YEAR, WINDOW
 from .masking import hidden_mask
 from .paths import PROCESSED, RESULTS, guard_published
 
@@ -19,6 +19,12 @@ def load(split):
     if x.shape[1] != WINDOW:
         raise ValueError(f'{split}.npz has {x.shape[1]}-hour windows but the config expects {WINDOW}; '
                          'run prepare with this config')
+    years = {'train': (TRAIN_YEARS[0], TRAIN_YEARS[-1]),
+             'validation': (VALIDATION_YEAR, VALIDATION_YEAR),
+             'test': (TEST_YEAR, TEST_YEAR)}
+    first, last = years[split]
+    if dates.shape != x.shape[:2] or dates.min() < np.datetime64(f'{first}-01-01') or dates.max() >= np.datetime64(f'{last + 1}-01-01'):
+        raise ValueError(f'{split}.npz dates do not match configured split years; prepare data in a fresh checkout')
     return x, dates
 
 

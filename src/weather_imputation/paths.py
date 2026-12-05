@@ -42,6 +42,10 @@ def sha256(path):
 
 def guard_published(action):
     """Refuse to overwrite the published run once its test protocol has been recorded."""
+    if ISOLATED and PROTOCOL.exists() and not FINAL_IN_PROGRESS:
+        raise SystemExit(
+            f'Refusing to {action}: this reproduction already has a frozen final protocol. '
+            'Use a new --results-dir for another run.')
     if not ISOLATED and PUBLISHED_PROTOCOL.exists() and not FINAL_IN_PROGRESS:
         raise SystemExit(
             f'Refusing to {action}: results/ holds the published, frozen run. '
