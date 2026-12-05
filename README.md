@@ -200,4 +200,8 @@ is left unchanged and they are recorded here instead.
   and 50 evaluation windows.
 - Since publication, the source files have changed (bug fixes and formatting, no
   change to evaluation logic), so their SHA256 values differ from those recorded
-  in `results/final_protocol.json`. The commit `618635e` matches that record.
+  in `results/final_protocol.json`. Commit `618635e` preserves the published
+  implementation. Its copies of `__init__.py`, `masking.py`, and `metrics.py`
+  omit one trailing newline present in the original local files whose SHA256
+  values were recorded; that whitespace difference does not change computation.
+  The historical hash record has been retained unchanged.
