@@ -131,7 +131,7 @@ def split_frames(hourly):
 
 
 def coverage():
-    """Rebuild results/coverage.csv from existing processed files without rewriting them.
+    """Rebuild coverage.csv in the output directory from existing processed files without rewriting them.
 
     Re-running prepare() would rewrite train/validation/test .npz files and change
     their SHA256 (zip metadata), breaking comparison with results/final_protocol.json.

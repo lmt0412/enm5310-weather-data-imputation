@@ -11,7 +11,7 @@ from torch import nn
 from .config import CONDITIONS, MODEL, SAITS, SEEDS, TRAINING, WINDOW, snapshot
 from .experiment import load, masks, score
 from .masking import hidden_mask
-from .paths import CHECKPOINTS, PREDICTIONS, PROCESSED, RESULTS, ROOT, guard_published
+from .paths import CHECKPOINTS, PREDICTIONS, PROCESSED, RESULTS, guard_published
 
 KINDS = ['multivariate', 'temperature_only', 'saits']
 

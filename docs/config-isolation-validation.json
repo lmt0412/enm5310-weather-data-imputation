@@ -18,8 +18,8 @@
   },
   "validation_gp_diagnostics": {
     "fits": 306,
-    "windows_with_optimizer_warnings": 0,
-    "windows_with_bound_warnings": 26,
+    "fits_with_optimizer_warnings": 0,
+    "fits_with_bound_warnings": 26,
     "note": "New validation recomputation; original published GP warnings were not recorded."
   },
   "published_artifacts_unchanged": 62,

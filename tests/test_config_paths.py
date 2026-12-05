@@ -68,8 +68,6 @@ class IsolationTests(unittest.TestCase):
             self.assertEqual(out[3], str(paths.MANIFEST))
 
 
-if __name__ == '__main__':
-    unittest.main()
 
 class ConfigOverrideTests(unittest.TestCase):
     def test_override_controls_model_and_window_sizes(self):
@@ -103,3 +101,6 @@ class SplitCacheTests(unittest.TestCase):
             with mock.patch.object(experiment,'PROCESSED',Path(tmp)),mock.patch.object(experiment,'VALIDATION_YEAR',2014):
                 with self.assertRaisesRegex(ValueError,'split years'):
                     experiment.load('validation')
+
+if __name__ == '__main__':
+    unittest.main()

@@ -64,5 +64,6 @@ def guard_processed_data():
             raise SystemExit(
                 f'Refusing to rewrite {name}: it matches the published test protocol. '
                 'Rewriting changes its SHA256 even with identical data. Use a fresh clone '
-                'for a full reproduction, or `python -m weather_imputation.data coverage` '
-                'to rebuild only the coverage table.')
+                'for a full reproduction, or rebuild only the coverage table into a separate '
+                'directory: WEATHER_IMPUTATION_RESULTS=runs/reproduction '
+                'python -m weather_imputation.data coverage')

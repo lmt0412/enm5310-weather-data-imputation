@@ -110,11 +110,12 @@ meteorological season; December belongs to the following year's DJF, so a winter
 crossing a split boundary appears once per split. `download` and `prepare` check
 raw archives against the recorded SHA256 manifest.
 
-To rebuild only `results/coverage.csv` from existing processed files (without
-rewriting the hashed `.npz` files), run:
+To rebuild only the coverage table from existing processed files (without
+rewriting the hashed `.npz` files), write it to a separate output directory;
+the published `results/coverage.csv` is protected like the other frozen files:
 
 ```bash
-PYTHONPATH=src python -m weather_imputation.data coverage
+WEATHER_IMPUTATION_RESULTS=runs/reproduction PYTHONPATH=src python -m weather_imputation.data coverage
 ```
 
 ## Neural implementation
