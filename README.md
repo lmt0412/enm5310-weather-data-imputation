@@ -124,3 +124,23 @@ PYTHONPATH=src python -m weather_imputation.experiment --gp
 A `--smoke --epochs 1` run uses 32 real training windows only to check execution;
 its scores must not be presented as full experimental results. Unit tests use
 synthetic inputs for correctness, never for measured model performance.
+
+## Reproduce the full experiment
+
+Python 3.10 was used. Create a fresh virtual environment and install
+`requirements-lock.txt` to reproduce the measured package versions (the shorter
+`requirements.txt` lists direct dependencies). From the repository root:
+
+```bash
+PYTHONPATH=src python scripts/run_experiment.py data
+PYTHONPATH=src python -m unittest discover -s tests -v
+PYTHONPATH=src python scripts/run_experiment.py validation
+# Inspect validation artifacts and freeze settings before proceeding:
+PYTHONPATH=src python scripts/run_experiment.py final
+```
+
+The final command records checkpoint/configuration hashes before test evaluation
+and refuses to start twice. It generates metric CSVs, a result summary, and figures.
+Training uses CPU by default; the neural CLI supports `--device mps` on Apple
+Silicon. Training hardware is recorded in each run. Numerical trajectories may
+differ across CPU/Metal and library versions even with the same seed.
