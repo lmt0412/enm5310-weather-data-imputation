@@ -37,7 +37,18 @@
     "d_model": 64,
     "nhead": 4,
     "num_layers": 2,
-    "dropout": 0.1
+    "dropout": 0.1,
+    "dim_feedforward": 128
+  },
+  "saits": {
+    "n_layers": 2,
+    "d_model": 64,
+    "n_heads": 4,
+    "d_k": 16,
+    "d_v": 16,
+    "d_ffn": 128,
+    "dropout": 0.1,
+    "attn_dropout": 0.1
   },
   "evaluation": {
     "training_seeds": [
@@ -59,6 +70,7 @@
     "weight_decay": 0.0001,
     "gradient_clip": 1,
     "selection": "mean validation RMSE across six conditions",
-    "mask_mixture": "uniform over six regimes"
+    "mask_mixture": "uniform over six regimes",
+    "eval_batch_size": 64
   }
 }

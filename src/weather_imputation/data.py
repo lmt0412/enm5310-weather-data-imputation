@@ -2,7 +2,6 @@
 import hashlib
 import io
 import json
-from pathlib import Path
 import urllib.request
 import zipfile
 import ssl
@@ -11,11 +10,10 @@ import certifi
 import numpy as np
 import pandas as pd
 
+from .config import DATA, FIRST_YEAR, LAST_YEAR, TEST_YEAR, TRAIN_YEARS, VALIDATION_YEAR, WINDOW
+from .paths import MANIFEST, PROCESSED, RESULTS, ROOT, guard_processed_data, guard_published
+
 COLS = ['T (degC)', 'p (mbar)', 'rh (%)', 'wv (m/s)']
-ROOT = Path(__file__).resolve().parents[2]
-
-
-MANIFEST = ROOT / 'results/data_manifest.json'
 
 
 def check_zip(content, name):
@@ -42,7 +40,7 @@ def download():
     raw = ROOT / 'data/raw'
     raw.mkdir(parents=True, exist_ok=True)
     manifest = []
-    for year in range(2009, 2017):
+    for year in range(FIRST_YEAR, LAST_YEAR + 1):
         for half in 'ab':
             name = f'mpi_roof_{year}{half}.zip'
             url = 'https://www.bgc-jena.mpg.de/wetter/data/' + name
@@ -82,17 +80,17 @@ def hourly_frame(frame):
     # Timestamp labels the END of a 10-minute interval (station documentation).
     values.index = values.index - pd.Timedelta(minutes=10)
     counts = values.resample('h').count()
-    hourly = values.resample('h').mean().where(counts.eq(6))
-    index = pd.date_range('2009-01-01', '2016-12-31 23:00', freq='h')
+    hourly = values.resample('h').mean().where(counts.eq(DATA['valid_readings_per_hour']))
+    index = pd.date_range(f'{FIRST_YEAR}-01-01', f'{LAST_YEAR}-12-31 23:00', freq='h')
     hourly = hourly.reindex(index)
     return hourly, {'duplicate_rows_rejected': duplicates, 'off_grid_rows_rejected': off_grid,
                     'invalid_rows': invalid}
 
 
-def windows(frame, stride):
+def windows(frame, stride, length=WINDOW):
     xs, dates = [], []
-    for start in range(0, len(frame) - 167, stride):
-        chunk = frame.iloc[start:start+168]
+    for start in range(0, len(frame) - length + 1, stride):
+        chunk = frame.iloc[start:start+length]
         if np.isfinite(chunk.to_numpy()).all():
             xs.append(chunk.to_numpy(dtype=np.float32))
             dates.append(chunk.index.to_numpy())
@@ -128,7 +126,8 @@ def coverage_table(splits, retained_dates):
 
 
 def split_frames(hourly):
-    return {'train': hourly.loc['2009':'2014'], 'validation': hourly.loc['2015'], 'test': hourly.loc['2016']}
+    return {'train': hourly.loc[str(TRAIN_YEARS[0]):str(TRAIN_YEARS[-1])],
+            'validation': hourly.loc[str(VALIDATION_YEAR)], 'test': hourly.loc[str(TEST_YEAR)]}
 
 
 def coverage():
@@ -137,18 +136,20 @@ def coverage():
     Re-running prepare() would rewrite train/validation/test .npz files and change
     their SHA256 (zip metadata), breaking comparison with results/final_protocol.json.
     """
-    out = ROOT / 'data/processed'
+    out = PROCESSED
     hourly = pd.read_csv(out / 'hourly.csv', index_col=0, parse_dates=True)
     dates = {}
     for split in ['train', 'validation', 'test']:
         with np.load(out / f'{split}.npz') as data:
             dates[split] = data['dates']
     table = coverage_table(split_frames(hourly), dates)
-    table.to_csv(ROOT / 'results/coverage.csv', index=False)
+    table.to_csv(RESULTS / 'coverage.csv', index=False)
     print(table.to_string(index=False))
 
 
 def prepare():
+    guard_published('rewrite the data audit and coverage table')
+    guard_processed_data()
     verify_raw()
     frames = []
     for path in sorted((ROOT / 'data/raw').glob('mpi_roof_*.zip')):
@@ -156,10 +157,11 @@ def prepare():
             for name in archive.namelist():
                 if name.lower().endswith('.csv'):
                     frames.append(pd.read_csv(archive.open(name), encoding='latin1'))
-    if len(frames) != 16:
-        raise ValueError('Expected 16 half-year source files; run download first')
+    expected = 2 * (LAST_YEAR - FIRST_YEAR + 1)
+    if len(frames) != expected:
+        raise ValueError(f'Expected {expected} half-year source files; run download first')
     hourly, audit = hourly_frame(pd.concat(frames, ignore_index=True))
-    out = ROOT / 'data/processed'
+    out = PROCESSED
     out.mkdir(parents=True, exist_ok=True)
     hourly.to_csv(out / 'hourly.csv', index_label='time')
     splits = split_frames(hourly)
@@ -168,12 +170,13 @@ def prepare():
     np.savez(out / 'scaler.npz', mean=mean, std=std)
     retained_dates = {}
     for split, frame in splits.items():
-        x, dates = windows(frame, 24 if split == 'train' else 168)
+        x, dates = windows(frame, DATA['train_stride_hours'] if split == 'train' else DATA['evaluation_stride_hours'])
         np.savez_compressed(out / f'{split}.npz', x=x, dates=dates)
         audit[split + '_windows'] = len(x)
         retained_dates[split] = dates
-    coverage_table(splits, retained_dates).to_csv(ROOT / 'results/coverage.csv', index=False)
-    (ROOT / 'results/data_audit.json').write_text(json.dumps(audit, indent=2))
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    coverage_table(splits, retained_dates).to_csv(RESULTS / 'coverage.csv', index=False)
+    (RESULTS / 'data_audit.json').write_text(json.dumps(audit, indent=2))
     print(json.dumps(audit, indent=2))
 
 

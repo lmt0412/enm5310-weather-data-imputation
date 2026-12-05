@@ -14,7 +14,7 @@ interpolation, particularly during continuous outages?
 Complete real-data experiment: audited Jena preprocessing, six missingness
 conditions, climatology/linear/GP baselines, multivariate Transformer,
 temperature-only ablation, and SAITS. Each neural model was trained with three
-seeds. Thirteen correctness checks pass; final artifacts were checked for shared mask
+seeds. Eighteen correctness checks pass; final artifacts were checked for shared mask
 counts, finite metrics, and unchanged frozen protocol hashes.
 
 **[Read the measured results, tables, and reconstruction figures](results/README.md).**
@@ -59,7 +59,7 @@ report this convention.
 
 ## Repository layout
 
-- `configs/experiment.json`: pre-test configuration snapshot; its status text records the pre-test stage. Final completion is recorded in results/.
+- `configs/experiment.json`: experiment settings. The code reads windows, splits, masking regimes, model sizes and training settings from this file (override with `WEATHER_IMPUTATION_CONFIG`), and each run records the configuration it used. Its status text records the pre-test stage; final completion is recorded in results/.
 - `src/weather_imputation/`: data, baselines, neural training, masking, and evaluation utilities.
 - `tests/`: checks of scientific invariants.
 - `docs/roadmap.md`: staged implementation and acceptance criteria.
@@ -141,6 +141,10 @@ PYTHONPATH=src python -m weather_imputation.neural evaluate --split validation
 PYTHONPATH=src python -m weather_imputation.experiment --gp
 ```
 
+These individual commands follow the same output rule as the runner: with the
+published run present, set `WEATHER_IMPUTATION_RESULTS=runs/reproduction` first.
+`--epochs` defaults to `training.max_epochs` in the config.
+
 A `--smoke --epochs 1` run uses 32 real training windows only to check execution;
 its scores must not be presented as full experimental results. Unit tests use
 synthetic inputs for correctness, never for measured model performance.
@@ -152,18 +156,27 @@ Python 3.10 was used. Create a fresh virtual environment and install
 `requirements.txt` lists direct dependencies). From the repository root:
 
 ```bash
-PYTHONPATH=src python scripts/run_experiment.py data
+PYTHONPATH=src python scripts/run_experiment.py data --results-dir runs/reproduction
 PYTHONPATH=src python -m unittest discover -s tests -v
-PYTHONPATH=src python scripts/run_experiment.py validation
+PYTHONPATH=src python scripts/run_experiment.py validation --results-dir runs/reproduction
 # Inspect validation artifacts and freeze settings before proceeding:
-PYTHONPATH=src python scripts/run_experiment.py final
+PYTHONPATH=src python scripts/run_experiment.py final --results-dir runs/reproduction
 ```
 
+`results/` holds the published, frozen run. Once `results/final_protocol.json`
+exists, every command that would overwrite it (data audit, baselines, training,
+evaluation) refuses and asks for a separate output directory. With
+`--results-dir` (or `WEATHER_IMPUTATION_RESULTS`), metrics, checkpoints,
+predictions, the protocol record and the configuration used are all written
+there; `runs/` is ignored by Git. `prepare` also refuses to rewrite processed
+`.npz` files whose SHA256 matches the published record, because rewriting
+changes the hash even when the data are identical.
+
 The final command records checkpoint/configuration hashes before test evaluation
-and refuses to evaluate the same checkpoints twice. The committed
-`results/final_protocol.json` describes the published run; a fresh reproduction
-with newly trained checkpoints proceeds and overwrites it with its own record.
-It generates metric CSVs, a result summary, and figures.
+and refuses to evaluate the same checkpoints twice. It generates metric CSVs, a
+result summary, and figures. GP fits now record warnings per window in
+`{split}_gp_diagnostics.csv`, separating optimizer non-convergence from
+hyperparameters that end near a bound; the baseline tables count affected windows.
 Training uses CPU by default; the neural CLI supports `--device mps` on Apple
 Silicon. Training hardware is recorded in each run. Numerical trajectories may
 differ across CPU/Metal and library versions even with the same seed.
@@ -192,15 +205,22 @@ is left unchanged and they are recorded here instead.
   selected on the validation masks. Training masks are resampled every batch, so
   the effect is expected to be small, but the two splits are not independent in
   mask draws.
-- GP fitting suppresses all warnings, so the number of windows whose kernel
-  optimisation did not converge was not recorded.
+- The published GP results were produced while all fitting warnings were
+  suppressed, so the number of windows whose kernel optimisation did not
+  converge or ended at a hyperparameter bound was not recorded for them. The
+  absence of diagnostics must not be read as "all fits converged". New runs
+  record these diagnostics.
 - All occurrences of duplicated timestamps are rejected, including duplicates
   that may be identical copies. This may remove otherwise complete windows;
   whether the duplicates are identical was not checked. 2015 and 2016 retain 51
   and 50 evaluation windows.
 - Since publication, the source files have changed (bug fixes and formatting, no
   change to evaluation logic), so their SHA256 values differ from those recorded
-  in `results/final_protocol.json`. Commit `618635e` preserves the published
+  in `results/final_protocol.json`. Configuration wiring adds model/SAITS sizes
+  to `configs/experiment.json` with the values the published run used; with
+  this file, the code reproduces the earlier implementation's metrics, training
+  histories, predictions and masks exactly (checked on identical inputs).
+  Commit `618635e` preserves the published
   implementation. Its copies of `__init__.py`, `masking.py`, and `metrics.py`
   omit one trailing newline present in the original local files whose SHA256
   values were recorded; that whitespace difference does not change computation.

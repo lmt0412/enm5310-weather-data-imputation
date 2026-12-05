@@ -7,18 +7,19 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from weather_imputation.data import ROOT
-from weather_imputation.experiment import CONDITIONS, load, masks, interpolation
+from weather_imputation.paths import PREDICTIONS, RESULTS
+from weather_imputation.config import CONDITIONS
+from weather_imputation.experiment import load, masks, interpolation
 from weather_imputation.report import main_findings
 
 frames = []
 for split in ['validation', 'test']:
     for group in ['baselines', 'neural']:
-        p = ROOT / f'results/{split}_{group}.csv'
+        p = RESULTS / f'{split}_{group}.csv'
         if p.exists():
             frames.append(pd.read_csv(p))
 all_rows = pd.concat(frames, ignore_index=True)
-all_rows.to_csv(ROOT / 'results/all_metrics.csv', index=False)
+all_rows.to_csv(RESULTS / 'all_metrics.csv', index=False)
 summary = (
     all_rows.groupby(['split', 'condition', 'method'])
     .agg(
@@ -31,7 +32,7 @@ summary = (
     )
     .reset_index()
 )
-summary.to_csv(ROOT / 'results/summary.csv', index=False)
+summary.to_csv(RESULTS / 'summary.csv', index=False)
 test = summary[summary.split == 'test']
 names = [v[0] for v in CONDITIONS]
 fig, ax = plt.subplots(figsize=(10, 5))
@@ -45,11 +46,11 @@ ax.set(
 )
 ax.legend(ncol=2)
 fig.tight_layout()
-fig.savefig(ROOT / 'results/test_mae.png', dpi=180)
+fig.savefig(RESULTS / 'test_mae.png', dpi=180)
 plt.close(fig)
 x, dates = load('test')
 bank = masks('test', len(x))
-with np.load(ROOT / 'data/processed/test_predictions.npz') as predictions:
+with np.load(PREDICTIONS / 'test_predictions.npz') as predictions:
     fig, axes = plt.subplots(3, 1, figsize=(11, 9), sharex=True)
     # Fixed first complete test window and seed zero, selected before inspecting curves.
     for ax, name in zip(axes, ['block6', 'block12', 'block24']):
@@ -66,7 +67,7 @@ with np.load(ROOT / 'data/processed/test_predictions.npz') as predictions:
     axes[0].legend(ncol=3)
     fig.autofmt_xdate()
     fig.tight_layout()
-    fig.savefig(ROOT / 'results/reconstructions.png', dpi=180)
+    fig.savefig(RESULTS / 'reconstructions.png', dpi=180)
     plt.close(fig)
 lines = [
     '# Experimental results',
@@ -118,7 +119,7 @@ lines += [
     'Frozen masks and checkpoints are local, excluded from Git; regenerate using documented commands and seeds.',
 ]
 training = []
-for path in sorted((ROOT / 'results').glob('training_*.json')):
+for path in sorted(RESULTS.glob('training_*.json')):
     run = json.loads(path.read_text())
     best = min(run['history'], key=lambda r: r['validation_mean_rmse'])
     training.append(
@@ -132,7 +133,7 @@ for path in sorted((ROOT / 'results').glob('training_*.json')):
             'training_seconds': run['seconds'],
         }
     )
-pd.DataFrame(training).to_csv(ROOT / 'results/training_summary.csv', index=False)
+pd.DataFrame(training).to_csv(RESULTS / 'training_summary.csv', index=False)
 winners = test.loc[test.groupby('condition').mae_mean.idxmin(), ['condition', 'method']]
 lines += [
     '',
@@ -159,5 +160,5 @@ lines += [
     '',
     'Training runtimes across CPU and Metal are not directly comparable. All reported inference timings use CPU.',
 ]
-(ROOT / 'results/README.md').write_text('\n'.join(lines) + '\n')
+(RESULTS / 'README.md').write_text('\n'.join(lines) + '\n')
 print(test.to_string(index=False))
