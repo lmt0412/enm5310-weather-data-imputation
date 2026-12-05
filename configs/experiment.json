@@ -1,5 +1,5 @@
 {
-  "status": "planned; runner not implemented",
+  "status": "implemented; final test pending",
   "data": {
     "variables": [
       "temperature",
@@ -50,5 +50,15 @@
       "hidden_rmse_celsius"
     ],
     "test_policy": "final evaluation only"
+  },
+  "training": {
+    "lr": 0.001,
+    "batch_size": 32,
+    "max_epochs": 40,
+    "patience": 7,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1,
+    "selection": "mean validation RMSE across six conditions",
+    "mask_mixture": "uniform over six regimes"
   }
 }

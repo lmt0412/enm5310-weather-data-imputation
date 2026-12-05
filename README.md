@@ -96,3 +96,31 @@ minutes before left-closed hourly aggregation. All duplicate occurrences are
 rejected conservatively; nonfinite/sentinel values and broad physical invalidity
 are excluded, with counts in the audit. Missing hours remain on the grid.
 Coverage is reported before and after complete-window selection.
+
+## Neural implementation
+
+Two-layer, 64-dimensional, four-head Transformer (128-wide feed-forward layers)
+uses measurements, availability, learned within-window positions, and cyclic
+hour/year encodings. The temperature-only ablation gets identical calendar inputs.
+Training masks are drawn uniformly from the six evaluation regimes each epoch.
+AdamW: learning rate 0.001, batch size 32, maximum 40 epochs, gradient clipping 1,
+patience 7. Select checkpoints by mean validation RMSE across six conditions.
+
+SAITS uses the official PyPOTS BackboneSAITS, with two layers per attention block,
+the same width/heads and calendar channels always observed. It retains SAITS's
+observed reconstruction + masked imputation MAE objective (equal weights), while
+the Transformer uses hidden-temperature MSE. These objectives differ and are
+reported explicitly. No auxiliary variables are artificially hidden.
+
+```bash
+PYTHONPATH=src python -m weather_imputation.neural train --kind multivariate --seed 0
+PYTHONPATH=src python -m weather_imputation.neural train --kind temperature_only --seed 0
+PYTHONPATH=src python -m weather_imputation.neural train --kind saits --seed 0
+# Repeat for seeds 1 and 2 before evaluation.
+PYTHONPATH=src python -m weather_imputation.neural evaluate --split validation
+PYTHONPATH=src python -m weather_imputation.experiment --gp
+```
+
+A `--smoke --epochs 1` run uses 32 real training windows only to check execution;
+its scores must not be presented as full experimental results. Unit tests use
+synthetic inputs for correctness, never for measured model performance.
