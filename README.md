@@ -3,7 +3,7 @@
 Transformer-Based Reconstruction of Missing Meteorological Observations  
 ENM 5310 course project
 
-**[Project report (Google Drive)](https://drive.google.com/file/d/1DBIJYfgd0d2tMbfKy3EtuopHsTFFzWtI/view?usp=sharing)**
+### [View Project Report](https://drive.google.com/file/d/1DBIJYfgd0d2tMbfKy3EtuopHsTFFzWtI/view?usp=sharing)
 
 ## Research question
 
