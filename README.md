@@ -11,9 +11,9 @@ interpolation, particularly during continuous outages?
 
 ## Status
 
-Initial project scaffold. Mask generation and hidden-position metrics are
-implemented and tested. Data preparation, baselines, neural training, and
-experimental results are not implemented yet. No accuracy claims are made.
+Data preparation and classical validation baselines are implemented. Eight checks
+pass. See results/data_audit.json, coverage.csv, and validation_baselines.csv.
+Neural models and final test evaluation are the next stage.
 
 ## Scope
 
@@ -77,3 +77,22 @@ Training commands and dependencies will be added when that pipeline is implement
 - Du et al. (2023), SAITS: Self-Attention-based Imputation for Time Series,
   Expert Systems with Applications 219, 119619.
 - Vaswani et al. (2017), Attention Is All You Need.
+
+
+## Data and baseline commands
+
+Install requirements.txt, then run with PYTHONPATH=src:
+
+```bash
+python -m weather_imputation.data download
+python -m weather_imputation.data prepare
+python -m weather_imputation.experiment
+```
+
+Official MPI data are CC BY 4.0; attribution: Max Planck Institute for
+Biogeochemistry, Beutenberg rooftop station, source links and SHA256 in
+results/data_manifest.json. End-of-interval timestamps in CET are shifted ten
+minutes before left-closed hourly aggregation. All duplicate occurrences are
+rejected conservatively; nonfinite/sentinel values and broad physical invalidity
+are excluded, with counts in the audit. Missing hours remain on the grid.
+Coverage is reported before and after complete-window selection.

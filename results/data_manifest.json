@@ -1,0 +1,66 @@
+[
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2009a.zip",
+    "sha256": "b0d1282327a1fe9aedac35a25949d0e32b4df63daba53fcf1ccb499f4582a21a"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2009b.zip",
+    "sha256": "50f029e6ae8e0468ea27a43cc35cbeae8dcc067a285b266bcf7c923c086fe9b8"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2010a.zip",
+    "sha256": "0269dd44a0afe94e0bfd7261441deda83e00e36e1a28c1b6a7f8df1eb54b01bc"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2010b.zip",
+    "sha256": "a9c544c97d3b31183a55b1216fbbbd0fab32e6aab59d78caffee30c110867719"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2011a.zip",
+    "sha256": "62438924abfed985f27cf4c4683252fdebc737fde4c3b214ee73483ffda4e9cc"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2011b.zip",
+    "sha256": "68c15afab8c84a46bb70efee3257feb9caf065d99666c73cdc866bf6a0b19936"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2012a.zip",
+    "sha256": "79d97e0b8093319974c55ead4bc1e2e82ab8150849981abfe208a7b8f2cc1f67"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2012b.zip",
+    "sha256": "326a024be845c4740955d431505d93ba2b9d8e8ec7cf753a85384c6d36ba30db"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2013a.zip",
+    "sha256": "2a5fc2af9d887c85da10da3af9e57bc8fbe3aa554ad2b704afb937e7a1b0779e"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2013b.zip",
+    "sha256": "5b2cdeb65a7014622d493482eebdfcc8f24a326001e2abb24cc5ae9835ba91e2"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2014a.zip",
+    "sha256": "95e44bb4cf8778e6e5610c0042ffeaa6a2c3b0033757315215ba45eb3eb62140"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2014b.zip",
+    "sha256": "bb54c636a6a40adf6aa896eed262af6e3e7172f73ea2ea6e6a9aa1df7fc30257"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2015a.zip",
+    "sha256": "7dc666e3a64fb0ab58cf2801f18affe826d0fe87b425ac6505e31d13905b134a"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2015b.zip",
+    "sha256": "7ecc98e66bd80f2ebdc7d92b830ed802ba1b25e0f7026c70f6efaee1c6eaa3fe"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2016a.zip",
+    "sha256": "cfc1af22870c7f126949ec64ac19330b7923845ac92bfef370660f0dca4cee16"
+  },
+  {
+    "url": "https://www.bgc-jena.mpg.de/wetter/data/mpi_roof_2016b.zip",
+    "sha256": "a04897903f4952edc67059bcfaaba78385703438c735c372b99186967bf5859d"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "duplicate_rows_rejected": 654,
+  "off_grid_rows_rejected": 0,
+  "invalid_rows": 18,
+  "train_windows": 2141,
+  "validation_windows": 51,
+  "test_windows": 50
+}
