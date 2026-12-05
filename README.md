@@ -14,7 +14,7 @@ interpolation, particularly during continuous outages?
 Complete real-data experiment: audited Jena preprocessing, six missingness
 conditions, climatology/linear/GP baselines, multivariate Transformer,
 temperature-only ablation, and SAITS. Each neural model was trained with three
-seeds. Ten correctness checks pass; final artifacts were checked for shared mask
+seeds. Thirteen correctness checks pass; final artifacts were checked for shared mask
 counts, finite metrics, and unchanged frozen protocol hashes.
 
 **[Read the measured results, tables, and reconstruction figures](results/README.md).**
@@ -103,8 +103,19 @@ Biogeochemistry, Beutenberg rooftop station, source links and SHA256 in
 results/data_manifest.json. End-of-interval timestamps in CET are shifted ten
 minutes before left-closed hourly aggregation. All duplicate occurrences are
 rejected conservatively; nonfinite/sentinel values and broad physical invalidity
-are excluded, with counts in the audit. Missing hours remain on the grid.
-Coverage is reported before and after complete-window selection.
+are excluded, with counts in the audit (`invalid_rows` also counts fields that
+were blank or non-numeric before coercion). Missing hours remain on the grid.
+Coverage is reported before and after complete-window selection, by split and
+meteorological season; December belongs to the following year's DJF, so a winter
+crossing a split boundary appears once per split. `download` and `prepare` check
+raw archives against the recorded SHA256 manifest.
+
+To rebuild only `results/coverage.csv` from existing processed files (without
+rewriting the hashed `.npz` files), run:
+
+```bash
+PYTHONPATH=src python -m weather_imputation.data coverage
+```
 
 ## Neural implementation
 
@@ -149,7 +160,10 @@ PYTHONPATH=src python scripts/run_experiment.py final
 ```
 
 The final command records checkpoint/configuration hashes before test evaluation
-and refuses to start twice. It generates metric CSVs, a result summary, and figures.
+and refuses to evaluate the same checkpoints twice. The committed
+`results/final_protocol.json` describes the published run; a fresh reproduction
+with newly trained checkpoints proceeds and overwrites it with its own record.
+It generates metric CSVs, a result summary, and figures.
 Training uses CPU by default; the neural CLI supports `--device mps` on Apple
 Silicon. Training hardware is recorded in each run. Numerical trajectories may
 differ across CPU/Metal and library versions even with the same seed.
@@ -167,3 +181,23 @@ The recorded experiment used CPU for multivariate seed 0 and Metal for the
 remaining neural training runs, with CPU evaluation for all models. Re-running
 the protocol on one backend is supported; exact numerical reproduction across
 backends is not guaranteed.
+
+## Additional limitations
+
+These were identified after the test year was frozen. The published evaluation
+is left unchanged and they are recorded here instead.
+
+- Validation and test masks use the same seeds (`5310 + window index`), so window
+  *i* of 2015 and window *i* of 2016 share a missingness pattern. Checkpoints were
+  selected on the validation masks. Training masks are resampled every batch, so
+  the effect is expected to be small, but the two splits are not independent in
+  mask draws.
+- GP fitting suppresses all warnings, so the number of windows whose kernel
+  optimisation did not converge was not recorded.
+- All occurrences of duplicated timestamps are rejected, including duplicates
+  that may be identical copies. This may remove otherwise complete windows;
+  whether the duplicates are identical was not checked. 2015 and 2016 retain 51
+  and 50 evaluation windows.
+- Since publication, the source files have changed (bug fixes and formatting, no
+  change to evaluation logic), so their SHA256 values differ from those recorded
+  in `results/final_protocol.json`. The commit `618635e` matches that record.

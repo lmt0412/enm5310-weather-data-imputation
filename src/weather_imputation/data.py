@@ -15,6 +15,29 @@ COLS = ['T (degC)', 'p (mbar)', 'rh (%)', 'wv (m/s)']
 ROOT = Path(__file__).resolve().parents[2]
 
 
+MANIFEST = ROOT / 'results/data_manifest.json'
+
+
+def check_zip(content, name):
+    # ZipFile.testzip() reports a corrupted member by returning its name; it does not raise.
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        bad = archive.testzip()
+    if bad is not None:
+        raise zipfile.BadZipFile(f'{name}: corrupted member {bad}')
+
+
+def verify_raw():
+    """Check local raw archives against the recorded SHA256 manifest, if one exists."""
+    if not MANIFEST.exists():
+        return
+    for entry in json.loads(MANIFEST.read_text()):
+        path = ROOT / 'data/raw' / entry['url'].rsplit('/', 1)[-1]
+        if not path.exists():
+            raise FileNotFoundError(f'{path.name} missing; run download first')
+        if hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
+            raise ValueError(f'{path.name} does not match the SHA256 in {MANIFEST.name}')
+
+
 def download():
     raw = ROOT / 'data/raw'
     raw.mkdir(parents=True, exist_ok=True)
@@ -27,12 +50,15 @@ def download():
             if not path.exists():
                 with urllib.request.urlopen(url, timeout=300, context=ssl.create_default_context(cafile=certifi.where())) as response:
                     content = response.read()
-                with zipfile.ZipFile(io.BytesIO(content)) as archive:
-                    archive.testzip()
+                check_zip(content, name)
                 path.write_bytes(content)
             manifest.append({'url': url, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
             print(name, flush=True)
-    (ROOT / 'results/data_manifest.json').write_text(json.dumps(manifest, indent=2))
+    if MANIFEST.exists():
+        # Keep the recorded manifest; a changed upstream file must be noticed, not silently re-recorded.
+        verify_raw()
+    else:
+        MANIFEST.write_text(json.dumps(manifest, indent=2))
 
 
 def hourly_frame(frame):
@@ -49,6 +75,8 @@ def hourly_frame(frame):
     valid = ((values.iloc[:, 0] > -100) & (values.iloc[:, 0] < 60)
              & (values.iloc[:, 1] > 500) & (values.iloc[:, 1] < 1100)
              & values.iloc[:, 2].between(0, 100) & values.iloc[:, 3].between(0, 100))
+    # Counts rows failing any check, including values that were already NaN after
+    # numeric coercion (blank or non-numeric fields), not only out-of-range values.
     invalid = int((~valid).sum())
     values.loc[~valid] = np.nan
     # Timestamp labels the END of a 10-minute interval (station documentation).
@@ -73,7 +101,55 @@ def windows(frame, stride):
     return np.stack(xs), np.stack(dates)
 
 
+SEASONS = ['DJF', 'MAM', 'JJA', 'SON']
+
+
+def coverage_table(splits, retained_dates):
+    """Hours, valid hours and retained-window hours per split and meteorological season.
+
+    Seasons use a season year: December belongs to the following year's DJF, so
+    DJF 2015 is December 2014 to February 2015. A winter that crosses a split
+    boundary (December 2014 in train, January-February 2015 in validation)
+    therefore appears once in each split, each row covering only its own months.
+    """
+    rows = []
+    for split, frame in splits.items():
+        retained = pd.DatetimeIndex(np.unique(retained_dates[split]))
+        index = frame.index
+        season = index.month % 12 // 3
+        season_year = index.year + (index.month == 12)
+        for (year, s), group in frame.groupby([season_year, season]):
+            rows.append({'split': split, 'season_year': int(year), 'season': SEASONS[s],
+                         'first_hour': group.index.min().strftime('%Y-%m-%d %H:%M'),
+                         'last_hour': group.index.max().strftime('%Y-%m-%d %H:%M'),
+                         'hours': len(group), 'valid_hours': int(group.notna().all(axis=1).sum()),
+                         'retained_window_hours': int(group.index.isin(retained).sum())})
+    return pd.DataFrame(rows)
+
+
+def split_frames(hourly):
+    return {'train': hourly.loc['2009':'2014'], 'validation': hourly.loc['2015'], 'test': hourly.loc['2016']}
+
+
+def coverage():
+    """Rebuild results/coverage.csv from existing processed files without rewriting them.
+
+    Re-running prepare() would rewrite train/validation/test .npz files and change
+    their SHA256 (zip metadata), breaking comparison with results/final_protocol.json.
+    """
+    out = ROOT / 'data/processed'
+    hourly = pd.read_csv(out / 'hourly.csv', index_col=0, parse_dates=True)
+    dates = {}
+    for split in ['train', 'validation', 'test']:
+        with np.load(out / f'{split}.npz') as data:
+            dates[split] = data['dates']
+    table = coverage_table(split_frames(hourly), dates)
+    table.to_csv(ROOT / 'results/coverage.csv', index=False)
+    print(table.to_string(index=False))
+
+
 def prepare():
+    verify_raw()
     frames = []
     for path in sorted((ROOT / 'data/raw').glob('mpi_roof_*.zip')):
         with zipfile.ZipFile(path) as archive:
@@ -86,21 +162,17 @@ def prepare():
     out = ROOT / 'data/processed'
     out.mkdir(parents=True, exist_ok=True)
     hourly.to_csv(out / 'hourly.csv', index_label='time')
-    splits = {'train': hourly.loc['2009':'2014'], 'validation': hourly.loc['2015'], 'test': hourly.loc['2016']}
+    splits = split_frames(hourly)
     train = splits['train'].dropna().to_numpy()
     mean, std = train.mean(0), train.std(0)
     np.savez(out / 'scaler.npz', mean=mean, std=std)
-    retention = []
+    retained_dates = {}
     for split, frame in splits.items():
         x, dates = windows(frame, 24 if split == 'train' else 168)
         np.savez_compressed(out / f'{split}.npz', x=x, dates=dates)
         audit[split + '_windows'] = len(x)
-        retained = pd.DatetimeIndex(np.unique(dates))
-        for (year, season), group in frame.groupby([frame.index.year, (frame.index.month % 12 // 3)]):
-            retention.append({'split': split, 'year': year, 'season': ['DJF','MAM','JJA','SON'][season],
-                              'hours': len(group), 'valid_hours': int(group.notna().all(axis=1).sum()),
-                              'retained_window_hours': int(group.index.isin(retained).sum())})
-    pd.DataFrame(retention).to_csv(ROOT / 'results/coverage.csv', index=False)
+        retained_dates[split] = dates
+    coverage_table(splits, retained_dates).to_csv(ROOT / 'results/coverage.csv', index=False)
     (ROOT / 'results/data_audit.json').write_text(json.dumps(audit, indent=2))
     print(json.dumps(audit, indent=2))
 
@@ -108,6 +180,6 @@ def prepare():
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=['download', 'prepare'])
+    parser.add_argument('command', choices=['download', 'prepare', 'coverage'])
     args = parser.parse_args()
-    download() if args.command == 'download' else prepare()
+    {'download': download, 'prepare': prepare, 'coverage': coverage}[args.command]()

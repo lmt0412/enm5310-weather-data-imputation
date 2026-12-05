@@ -53,7 +53,8 @@ class Imputer(nn.Module):
 
 def tensors(split,device):
     x,d=load(split)
-    s=np.load(ROOT/'data/processed/scaler.npz')
+    with np.load(ROOT/'data/processed/scaler.npz') as f:
+        s={'mean':f['mean'],'std':f['std']}
     z=(x-s['mean'])/s['std']
     return torch.tensor(z,dtype=torch.float32,device=device),torch.tensor(calendar(d),device=device),x,d,s
 

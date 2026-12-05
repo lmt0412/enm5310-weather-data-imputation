@@ -23,11 +23,18 @@ elif a.stage=='validation':
     evaluate('validation')
 else:
     marker=ROOT/'results/final_protocol.json'
-    if marker.exists():
-        raise SystemExit('Final evaluation already started; inspect artifacts rather than silently rerunning.')
     checkpoints=sorted((ROOT/'checkpoints').glob('*.pt'))
     if len(checkpoints)!=9 or not (ROOT/'results/validation_neural.csv').exists():
         raise SystemExit('Complete all nine training runs and validation evaluation first.')
+    sha={str(f.relative_to(ROOT)):hashlib.sha256(f.read_bytes()).hexdigest() for f in checkpoints}
+    if marker.exists():
+        frozen={k:v for k,v in json.loads(marker.read_text())['sha256'].items() if k.startswith('checkpoints/')}
+        # The committed marker records the published run. Refuse only if these exact
+        # checkpoints were already evaluated; new checkpoints from a fresh reproduction may proceed.
+        if frozen==sha:
+            raise SystemExit('These checkpoints were already evaluated on test; inspect artifacts rather than silently rerunning.')
+        print(f'{marker.name} describes different checkpoints (the published run); '
+              'recording a new final protocol for this reproduction.',flush=True)
     test_x,_=load('test')
     masks('test',len(test_x))
     files=checkpoints+list((ROOT/'src/weather_imputation').glob('*.py'))+[ROOT/'configs/experiment.json',ROOT/'data/processed/test.npz',ROOT/'data/processed/scaler.npz',ROOT/'data/processed/test_masks.npz',ROOT/'results/data_manifest.json']
