@@ -1,0 +1,54 @@
+{
+  "status": "planned; runner not implemented",
+  "data": {
+    "variables": [
+      "temperature",
+      "pressure",
+      "relative_humidity",
+      "wind_speed"
+    ],
+    "train_years": [
+      2009,
+      2014
+    ],
+    "validation_year": 2015,
+    "test_year": 2016,
+    "window_hours": 168,
+    "train_stride_hours": 24,
+    "evaluation_stride_hours": 168,
+    "valid_readings_per_hour": 6
+  },
+  "masking": {
+    "random_fractions": [
+      0.1,
+      0.3,
+      0.5
+    ],
+    "block_hours": [
+      6,
+      12,
+      24
+    ],
+    "block_target_fraction": 0.3,
+    "evaluation_mask_seed": 5310
+  },
+  "model": {
+    "type": "bidirectional_transformer",
+    "d_model": 64,
+    "nhead": 4,
+    "num_layers": 2,
+    "dropout": 0.1
+  },
+  "evaluation": {
+    "training_seeds": [
+      0,
+      1,
+      2
+    ],
+    "metrics": [
+      "hidden_mae_celsius",
+      "hidden_rmse_celsius"
+    ],
+    "test_policy": "final evaluation only"
+  }
+}

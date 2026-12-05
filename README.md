@@ -1,1 +1,79 @@
 # enm5310-weather-data-imputation
+
+Transformer-Based Reconstruction of Missing Meteorological Observations  
+ENM 5310 course project
+
+## Research question
+
+When reconstructing missing temperature observations offline, do attention and
+simultaneous pressure, humidity, and wind-speed measurements improve on
+interpolation, particularly during continuous outages?
+
+## Status
+
+Initial project scaffold. Mask generation and hidden-position metrics are
+implemented and tested. Data preparation, baselines, neural training, and
+experimental results are not implemented yet. No accuracy claims are made.
+
+## Scope
+
+One station, four variables, hourly observations, and one small bidirectional
+Transformer. Compare a multivariate model with a temperature-only ablation.
+Start with training-set climatology and linear interpolation; implement the
+proposal's periodic-plus-RBF Gaussian process and SAITS comparisons in a later
+phase. Removing either comparison from the final submission requires discussion
+with the TA. No new architecture, large hyperparameter search, deployment, or
+multi-station study is planned.
+
+## Experimental protocol
+
+- Jena Beutenberg record, 2009–2016. Temperature is the only masked variable.
+- Hourly means require all six valid ten-minute readings for all four variables.
+- Chronological split: train 2009–2014, validation 2015, test 2016.
+- Complete 168-hour windows; training stride 24 hours, validation/test stride
+  168 hours. No window crosses a split boundary.
+- Fit normalization and climatology on training data only. Exclude temperature-
+  derived variables such as dew point.
+- Random deletion: 10%, 30%, 50%. Block deletion: 6, 12, 24 hours, approximately
+  30% missing. Report actual missing fractions.
+- Resample training masks each epoch. Freeze validation/test masks and share
+  them across methods. Select settings on validation; reserve test for final runs.
+- Report hidden-position MAE and RMSE in degrees Celsius, three-seed variability,
+  runtime, and example reconstructions. Preserve observed temperatures.
+- Report retained coverage by year and season. Artificial gaps and complete-window
+  selection limit conclusions about real failures and other stations.
+
+The block sampler separates blocks by at least one visible point so a nominal
+6-hour outage cannot accidentally become a 12-hour outage. Window-edge gaps are
+allowed; the interpolation baseline will use nearest visible values at edges and
+report this convention.
+
+## Repository layout
+
+- `configs/experiment.json`: proposed experiment settings (not a training runner).
+- `src/weather_imputation/`: masking and evaluation utilities.
+- `tests/`: checks of scientific invariants.
+- `docs/roadmap.md`: staged implementation and acceptance criteria.
+- `data/`: local data location; datasets are excluded from Git.
+- `results/`: future small tables and figures; no results yet.
+
+## Run the current checks
+
+Python 3.9 or newer; the current utilities use only the standard library.
+
+```bash
+git clone https://github.com/lmt0412/enm5310-weather-data-imputation.git
+cd enm5310-weather-data-imputation
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+```
+
+Training commands and dependencies will be added when that pipeline is implemented.
+
+## References
+
+- Data source: [Jena Beutenberg weather station](https://www.bgc-jena.mpg.de/wetter/).
+- [TA's ENM 5310 project](https://github.com/skoohy/FNO): reference for project
+  scale and presentation, not the model or task. No code has been copied.
+- Du et al. (2023), SAITS: Self-Attention-based Imputation for Time Series,
+  Expert Systems with Applications 219, 119619.
+- Vaswani et al. (2017), Attention Is All You Need.
