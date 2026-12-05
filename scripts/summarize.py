@@ -70,5 +70,19 @@ lines+=['','![Test MAE](test_mae.png)','','![Reconstruction examples](reconstruc
         'Protocol/checkpoint hashes: final_protocol.json. '
         'Per-run training history and runtime: training_*.json. All metrics: all_metrics.csv. '
         'Frozen masks and checkpoints are local, excluded from Git; regenerate using documented commands and seeds.']
+training=[]
+for path in sorted((ROOT/'results').glob('training_*.json')):
+    run=json.loads(path.read_text())
+    best=min(run['history'],key=lambda r:r['validation_mean_rmse'])
+    training.append({'method':run['kind'],'seed':run['seed'],'device':run['device'],
+                     'parameters':run['parameters'],'epochs':len(run['history']),
+                     'best_epoch':best['epoch'],'training_seconds':run['seconds']})
+pd.DataFrame(training).to_csv(ROOT/'results/training_summary.csv',index=False)
+lines+=['','## Training budget','',
+        '| Method | Seed | Backend | Parameters | Epochs | Best epoch | Seconds |',
+        '|---|---:|---|---:|---:|---:|---:|']
+for r in training:
+    lines.append(f"| {r['method']} | {r['seed']} | {r['device']} | {r['parameters']} | {r['epochs']} | {r['best_epoch']} | {r['training_seconds']:.1f} |")
+lines+=['','Training runtimes across CPU and Metal are not directly comparable. All reported inference timings use CPU.']
 (ROOT/'results/README.md').write_text('\n'.join(lines)+'\n')
 print(test.to_string(index=False))

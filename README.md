@@ -144,3 +144,17 @@ and refuses to start twice. It generates metric CSVs, a result summary, and figu
 Training uses CPU by default; the neural CLI supports `--device mps` on Apple
 Silicon. Training hardware is recorded in each run. Numerical trajectories may
 differ across CPU/Metal and library versions even with the same seed.
+
+## Output conventions
+
+Metrics and error bars refer only to artificially hidden temperature positions.
+Saved prediction arrays are raw model predictions; use
+`weather_imputation.metrics.complete_record` to fill only hidden positions and
+preserve observations. Reconstruction figures display model curves only within
+the gaps. Runtime columns in metric tables measure prediction (including GP
+per-window fitting), while training runtimes live in per-run JSON histories.
+
+The recorded experiment used CPU for multivariate seed 0 and Metal for the
+remaining neural training runs, with CPU evaluation for all models. Re-running
+the protocol on one backend is supported; exact numerical reproduction across
+backends is not guaranteed.
